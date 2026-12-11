@@ -23,7 +23,11 @@ export function parseIntent(q: string): Intent {
   if (/gainer|biggest (rise|gain)|up the most|pump/.test(s)) return { type: "gainers" };
   const top = s.match(/top\s+(\d+)/);
   if (top) return { type: "top", n: Math.min(parseInt(top[1], 10) || 10, 50) };
-  const vs = s.split(/\s+(vs|versus|and)\s+/).map((t) => KNOWN[t.trim()]).filter(Boolean);
+  // Compare: split on vs/versus/and, then match coin words inside each part
+  // (so "compare solana vs ethereum" finds both coins, not "compare solana").
+  const vs = s.split(/\s+(?:vs|versus|and)\s+/).flatMap((t) =>
+    t.split(/\s+/).map((w) => KNOWN[w]).filter(Boolean)
+  );
   if (/vs|versus|compare/.test(s) && vs.length >= 2) return { type: "compare", coins: [...new Set(vs)] };
   for (const [word, id] of Object.entries(KNOWN)) {
     if (new RegExp(`\\b${word}\\b`).test(s) && /price|worth|much|how/.test(s)) return { type: "price", coin: id };
